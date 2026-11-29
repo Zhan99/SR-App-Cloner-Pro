@@ -63,7 +63,9 @@ jobs:
           grep -Fq '.toInt().coerceIn(0,99)' "$SOURCE"
 
       - name: Print Kotlin compiler context
-        run: sed -n '23p;27p' "$PROJECT_DIR/app/src/main/java/com/srcreationfarm/clonespace/ParallelDownload.kt"
+        run: |
+          sed -n '23p;27p' "$PROJECT_DIR/app/src/main/java/com/srcreationfarm/clonespace/ParallelDownload.kt"
+          sed -n '30,36p' "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
 
       - name: Compile debug APK
         run: |
