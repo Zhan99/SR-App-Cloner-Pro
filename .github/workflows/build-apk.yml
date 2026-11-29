@@ -78,8 +78,32 @@ jobs:
           APK="$GITHUB_WORKSPACE/apk-output/CloneSpace-debug.apk"
           test -s "$APK"
           unzip -t "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" -I "$ANDROID_HOME/platforms/android-36/android.jar" dump badging "$APK" | tee "$GITHUB_WORKSPACE/apk-output/apk-metadata.txt"
-          grep -q '^package:' "$GITHUB_WORKSPACE/apk-output/apk-metadata.txt"
+          ANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer | head -n 1)"
+          test -x "$ANALYZER"
+          PACKAGE_ID="$("$ANALYZER" manifest application-id "$APK")"
+          VERSION_CODE="$("$ANALYZER" manifest version-code "$APK")"
+          VERSION_NAME="$("$ANALYZER" manifest version-name "$APK")"
+          printf 'package: %s\\nversionCode: %s\\nversionName: %s\\n' "$PACKAGE_ID" "$VERSION_CODE" "$VERSION_NAME" | tee "$GITHUB_WORKSPACE/apk-output/apk-metadata.txt"
+          grep -q '^package: com.srcreationfarm.clonespace
+          ls -lh "$APK"
+
+      - name: Upload verified APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CloneSpace-APK
+          path: apk-output/*
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Upload desktop QA helper
+        uses: actions/upload-artifact@v4
+        with:
+          name: CloneSpace-QA-Tools
+          path: |
+            extracted/clone-src/tools/space_lab.py
+            extracted/clone-src/README.md
+          if-no-files-found: error
+ "$GITHUB_WORKSPACE/apk-output/apk-metadata.txt"
           sha256sum "$APK" | tee "$GITHUB_WORKSPACE/apk-output/SHA256SUMS.txt"
           ls -lh "$APK"
 
