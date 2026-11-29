@@ -32,7 +32,7 @@ jobs:
         working-directory: extracted/clone-src
         run: python3 -m unittest discover -s tools -v
 
-      - name: Prepare Android SDK (without obsolete tools package)
+      - name: Prepare Android SDK
         run: |
           set -euo pipefail
           export ANDROID_HOME=/usr/local/lib/android/sdk
@@ -52,15 +52,12 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Fix Kotlin Long range calculation
+      - name: Fix Kotlin Long byte counter
         run: |
           set -euo pipefail
           SOURCE="$PROJECT_DIR/app/src/main/java/com/srcreationfarm/clonespace/ParallelDownload.kt"
-          sed -i 's/minOf(buf.size.toLong(),left.toLong())/minOf(buf.size.toLong(),left)/' "$SOURCE"
           sed -i 's/done.addAndGet(n)/done.addAndGet(n.toLong())/' "$SOURCE"
-          sed -i 's/\.toLong()\.coerceIn(0L,99L))/\.toInt()\.coerceIn(0,99))/' "$SOURCE"
           grep -Fq 'done.addAndGet(n.toLong())' "$SOURCE"
-          grep -Fq '.toInt().coerceIn(0,99)' "$SOURCE"
 
       - name: Compile debug APK
         run: |
@@ -72,7 +69,7 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/apk-output"
           cp "$APK" "$GITHUB_WORKSPACE/apk-output/CloneSpace-debug.apk"
 
-      - name: Verify APK file and Android package metadata
+      - name: Verify APK and package metadata
         run: |
           set -euo pipefail
           APK="$GITHUB_WORKSPACE/apk-output/CloneSpace-debug.apk"
@@ -83,27 +80,8 @@ jobs:
           PACKAGE_ID="$("$ANALYZER" manifest application-id "$APK")"
           VERSION_CODE="$("$ANALYZER" manifest version-code "$APK")"
           VERSION_NAME="$("$ANALYZER" manifest version-name "$APK")"
-          printf 'package: %s\\nversionCode: %s\\nversionName: %s\\n' "$PACKAGE_ID" "$VERSION_CODE" "$VERSION_NAME" | tee "$GITHUB_WORKSPACE/apk-output/apk-metadata.txt"
-          grep -q '^package: com.srcreationfarm.clonespace
-          ls -lh "$APK"
-
-      - name: Upload verified APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: CloneSpace-APK
-          path: apk-output/*
-          if-no-files-found: error
-          compression-level: 0
-
-      - name: Upload desktop QA helper
-        uses: actions/upload-artifact@v4
-        with:
-          name: CloneSpace-QA-Tools
-          path: |
-            extracted/clone-src/tools/space_lab.py
-            extracted/clone-src/README.md
-          if-no-files-found: error
- "$GITHUB_WORKSPACE/apk-output/apk-metadata.txt"
+          test "$PACKAGE_ID" = "com.srcreationfarm.clonespace"
+          printf 'package: %s\nversionCode: %s\nversionName: %s\n' "$PACKAGE_ID" "$VERSION_CODE" "$VERSION_NAME" | tee "$GITHUB_WORKSPACE/apk-output/apk-metadata.txt"
           sha256sum "$APK" | tee "$GITHUB_WORKSPACE/apk-output/SHA256SUMS.txt"
           ls -lh "$APK"
 
