@@ -62,11 +62,6 @@ jobs:
           grep -Fq 'done.addAndGet(n.toLong())' "$SOURCE"
           grep -Fq '.toInt().coerceIn(0,99)' "$SOURCE"
 
-      - name: Print Kotlin compiler context
-        run: |
-          sed -n '23p;27p' "$PROJECT_DIR/app/src/main/java/com/srcreationfarm/clonespace/ParallelDownload.kt"
-          sed -n '30,36p' "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
-
       - name: Compile debug APK
         run: |
           set -euo pipefail
@@ -83,7 +78,7 @@ jobs:
           APK="$GITHUB_WORKSPACE/apk-output/CloneSpace-debug.apk"
           test -s "$APK"
           unzip -t "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee "$GITHUB_WORKSPACE/apk-output/apk-metadata.txt"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" -I "$ANDROID_HOME/platforms/android-36/android.jar" dump badging "$APK" | tee "$GITHUB_WORKSPACE/apk-output/apk-metadata.txt"
           grep -q '^package:' "$GITHUB_WORKSPACE/apk-output/apk-metadata.txt"
           sha256sum "$APK" | tee "$GITHUB_WORKSPACE/apk-output/SHA256SUMS.txt"
           ls -lh "$APK"
