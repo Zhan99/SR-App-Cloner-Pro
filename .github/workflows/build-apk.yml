@@ -57,7 +57,9 @@ jobs:
           set -euo pipefail
           SOURCE="$PROJECT_DIR/app/src/main/java/com/srcreationfarm/clonespace/ParallelDownload.kt"
           sed -i 's/minOf(buf.size.toLong(),left)/minOf(buf.size.toLong(),left.toLong())/' "$SOURCE"
+          sed -i 's/\.toInt()\.coerceIn(0,99))/\.toLong()\.coerceIn(0L,99L))/' "$SOURCE"
           grep -Fq 'minOf(buf.size.toLong(),left.toLong())' "$SOURCE"
+          grep -Fq '.toLong().coerceIn(0L,99L)' "$SOURCE"
 
       - name: Compile debug APK
         run: |
