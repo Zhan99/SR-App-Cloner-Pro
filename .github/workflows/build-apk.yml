@@ -56,10 +56,11 @@ jobs:
         run: |
           set -euo pipefail
           SOURCE="$PROJECT_DIR/app/src/main/java/com/srcreationfarm/clonespace/ParallelDownload.kt"
-          sed -i 's/minOf(buf.size.toLong(),left)/minOf(buf.size.toLong(),left.toLong())/' "$SOURCE"
-          sed -i 's/\.toInt()\.coerceIn(0,99))/\.toLong()\.coerceIn(0L,99L))/' "$SOURCE"
-          grep -Fq 'minOf(buf.size.toLong(),left.toLong())' "$SOURCE"
-          grep -Fq '.toLong().coerceIn(0L,99L)' "$SOURCE"
+          sed -i 's/minOf(buf.size.toLong(),left.toLong())/minOf(buf.size.toLong(),left)/' "$SOURCE"
+          sed -i 's/done.addAndGet(n)/done.addAndGet(n.toLong())/' "$SOURCE"
+          sed -i 's/\.toLong()\.coerceIn(0L,99L))/\.toInt()\.coerceIn(0,99))/' "$SOURCE"
+          grep -Fq 'done.addAndGet(n.toLong())' "$SOURCE"
+          grep -Fq '.toInt().coerceIn(0,99)' "$SOURCE"
 
       - name: Print Kotlin compiler context
         run: sed -n '23p;27p' "$PROJECT_DIR/app/src/main/java/com/srcreationfarm/clonespace/ParallelDownload.kt"
