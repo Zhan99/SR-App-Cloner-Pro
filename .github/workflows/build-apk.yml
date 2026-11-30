@@ -24,8 +24,8 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     env:
-      WITH_ENGINE: ${{ inputs.engine && 'true' || 'false' }}
-      ENGINE_SHA: ${{ inputs.engine_sha }}
+      WITH_ENGINE: 'true'
+      ENGINE_SHA: 'b3c634ad7941765df3da84a207aca94b7861afae'
       ANDROID_HOME: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
@@ -71,16 +71,18 @@ jobs:
           "$SDKMANAGER" 'platforms;android-30' 'build-tools;30.0.0' 'ndk;21.4.7075529'
 
 
-      - name: Inspect Phase 1 Android source for Phase 2 implementation
-        working-directory: android-source
+      - name: Apply Phase 2 VirtualApp integration
         run: |
-          echo '===== README ====='; cat README.md
-          echo '===== APP GRADLE ====='; cat app/build.gradle
-          echo '===== MANIFEST ====='; cat app/src/main/AndroidManifest.xml
-          echo '===== MAIN ACTIVITY ====='; cat app/src/main/java/com/srcreation/appcloner/MainActivity.kt
-          echo '===== ENGINE STATE ====='; cat app/src/main/java/com/srcreation/appcloner/engine/EngineState.kt
-          echo '===== HOST BOOTSTRAP ====='; cat app/src/host/kotlin/com/srcreation/appcloner/engine/EngineBootstrap.kt
-          echo '===== VIRTUALAPP BOOTSTRAP ====='; cat app/src/virtualapp/kotlin/com/srcreation/appcloner/engine/EngineBootstrap.kt
+          set -euo pipefail
+          APP=android-source/app/src/main/java/com/srcreation/appcloner
+          mkdir -p "$APP" android-source/app/src/virtualapp/kotlin/com/srcreation/appcloner/engine
+          rm -f "$APP"/ClonerApplication.java "$APP"/ClonerApplication.kt
+          cp phase2/ClonerApplication.java "$APP"/ClonerApplication.java
+          cp phase2/MainActivity.kt "$APP"/MainActivity.kt
+          cp phase2/EngineBootstrap.kt android-source/app/src/virtualapp/kotlin/com/srcreation/appcloner/engine/EngineBootstrap.kt
+          test -s "$APP/ClonerApplication.java"
+          test -s "$APP/MainActivity.kt"
+          test -s android-source/app/src/virtualapp/kotlin/com/srcreation/appcloner/engine/EngineBootstrap.kt
 
       - name: Test and build debug APK
         working-directory: android-source
@@ -108,6 +110,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SR-App-Cloner-${{ env.WITH_ENGINE == 'true' && 'engine-experimental' || 'host-phase1' }}
+          name: SR-App-Cloner-engine-phase2
           path: android-source/dist/
           if-no-files-found: error
