@@ -108,6 +108,28 @@ jobs:
           test -s "$APP/MainActivity.kt"
           test -s android-source/app/src/virtualapp/kotlin/com/srcreation/appcloner/engine/EngineBootstrap.kt
 
+      - name: Resolve Android manifest merge conflict
+        working-directory: android-source
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          if 'xmlns:tools=' not in s:
+              s = re.sub(r'<manifest\\b', '<manifest xmlns:tools="http://schemas.android.com/tools"', s, count=1)
+          app = re.search(r'<application\\b[^>]*>', s)
+          if not app:
+              raise SystemExit("Manifest application element not found")
+          tag = app.group(0)
+          if 'tools:replace=' not in tag:
+              tag = tag[:-1] + ' tools:replace="android:allowBackup">'
+              s = s[:app.start()] + tag + s[app.end():]
+          p.write_text(s)
+          PY
+          grep -n 'tools:replace' app/src/main/AndroidManifest.xml
+
       - name: Test and build debug APK
         working-directory: android-source
         run: gradle --no-daemon --stacktrace -PwithEngine="$WITH_ENGINE" :app:testDebugUnitTest :app:assembleDebug
