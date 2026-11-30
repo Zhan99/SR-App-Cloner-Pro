@@ -57,6 +57,30 @@ jobs:
         with:
           gradle-version: '7.5.1'
 
+      - name: Configure reachable Maven repositories for legacy engine dependencies
+        working-directory: android-source
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("build.gradle")
+          s = p.read_text()
+          marker = "allprojects {"
+          if marker not in s:
+              raise SystemExit("Root allprojects block not found")
+          s = s.replace(marker, marker + """
+              repositories {
+                  mavenCentral()
+                  google()
+                  maven { url 'https://maven.aliyun.com/repository/jcenter' }
+                  maven { url 'https://maven.aliyun.com/repository/public' }
+                  maven { url 'https://jitpack.io' }
+              }
+          """, 1)
+          p.write_text(s)
+          PY
+          grep -n "mavenCentral\|repository/jcenter" build.gradle
+
       - name: Fetch reviewed engine and install NDK
         if: env.WITH_ENGINE == 'true'
         working-directory: android-source
