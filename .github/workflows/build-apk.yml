@@ -142,10 +142,10 @@ jobs:
           s = p.read_text()
           permission = '    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />'
           if "android.permission.QUERY_ALL_PACKAGES" not in s:
-              match = re.search(r'<manifest\\b[^>]*>', s)
+              match = re.search(r'<manifest\b[^>]*>', s)
               if not match:
                   raise SystemExit("Manifest root element not found")
-              s = s[:match.end()] + "\\n" + permission + s[match.end():]
+              s = s[:match.end()] + "\n" + permission + s[match.end():]
           p.write_text(s)
           PY
           grep -n 'QUERY_ALL_PACKAGES' app/src/main/AndroidManifest.xml
