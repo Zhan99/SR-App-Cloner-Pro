@@ -5,6 +5,7 @@ on:
     paths:
       - 'SR_App_Cloner_Phase1.zip'
       - '.github/workflows/build-apk.yml'
+      - 'phase2/**'
   workflow_dispatch:
     inputs:
       engine:
