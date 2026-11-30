@@ -26,48 +26,74 @@ jobs:
     env:
       WITH_ENGINE: ${{ inputs.engine && 'true' || 'false' }}
       ENGINE_SHA: ${{ inputs.engine_sha }}
+      ANDROID_HOME: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
+
       - name: Extract Android source ZIP
         run: |
           mkdir -p android-source
           unzip -q SR_App_Cloner_Phase1.zip -d android-source
           test -f android-source/settings.gradle
           test -f android-source/app/build.gradle
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+
+      # The setup-android action currently requests the removed SDK package
+      # "tools". Configure the runner's preinstalled command-line tools directly.
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" 'platform-tools' 'platforms;android-33' 'build-tools;33.0.2'
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '7.5.1'
-      - name: Install Android SDK
-        run: sdkmanager 'platforms;android-33' 'build-tools;33.0.2'
+
       - name: Fetch reviewed engine and install NDK
         if: env.WITH_ENGINE == 'true'
         working-directory: android-source
         run: |
+          set -euo pipefail
           [[ "$ENGINE_SHA" =~ ^[0-9a-fA-F]{40}$ ]] || { echo 'A reviewed 40-character SHA is required'; exit 1; }
           mkdir -p vendor
           git clone --no-checkout https://github.com/ISEKHON/VirtualApp.git vendor/VirtualApp
           git -C vendor/VirtualApp checkout --detach "$ENGINE_SHA"
           git -C vendor/VirtualApp rev-parse HEAD | tee engine-revision.txt
-          sdkmanager 'platforms;android-30' 'build-tools;30.0.0' 'ndk;21.4.7075529'
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          "$SDKMANAGER" 'platforms;android-30' 'build-tools;30.0.0' 'ndk;21.4.7075529'
+
       - name: Test and build debug APK
         working-directory: android-source
         run: gradle --no-daemon --stacktrace -PwithEngine="$WITH_ENGINE" :app:testDebugUnitTest :app:assembleDebug
-      - name: Prepare artifact
+
+      - name: Verify APK and prepare artifact
         working-directory: android-source
         run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK"
           mkdir -p dist
           if [[ "$WITH_ENGINE" == 'true' ]]; then
-            cp app/build/outputs/apk/debug/app-debug.apk dist/SR-App-Cloner-engine-experimental.apk
+            cp "$APK" dist/SR-App-Cloner-engine-experimental.apk
             cp engine-revision.txt dist/
           else
-            cp app/build/outputs/apk/debug/app-debug.apk dist/SR-App-Cloner-host-phase1.apk
+            cp "$APK" dist/SR-App-Cloner-host-phase1.apk
           fi
+          AAPT="$ANDROID_HOME/build-tools/33.0.2/aapt"
+          "$AAPT" dump badging "$APK" | tee dist/apk-metadata.txt
+          sha256sum "$APK" | tee dist/SHA256SUMS.txt
           find app/build/outputs/logs -name '*manifest*' -exec cp {} dist/ \; || true
+          ls -lh dist/
+
       - uses: actions/upload-artifact@v4
         with:
           name: SR-App-Cloner-${{ env.WITH_ENGINE == 'true' && 'engine-experimental' || 'host-phase1' }}
