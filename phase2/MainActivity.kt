@@ -20,6 +20,7 @@ import com.lody.virtual.remote.InstalledAppInfo
 import com.srcreation.appcloner.engine.EngineBootstrap
 import com.srcreation.appcloner.engine.EngineState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -34,7 +35,7 @@ class MainActivity : ComponentActivity() {
 
             suspend fun refreshApps() {
                 apps = withContext(Dispatchers.IO) {
-                    runCatching { VirtualCore.get().installedApps }.getOrDefault(emptyList())
+                    runCatching { VirtualCore.get().getInstalledApps(0) }.getOrDefault(emptyList())
                 }
             }
 
