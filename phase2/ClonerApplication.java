@@ -8,12 +8,12 @@ public final class ClonerApplication extends Application {
     @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(base);
-        EngineBootstrap.attach(base);
+        EngineBootstrap.INSTANCE.attach(base);
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
-        EngineBootstrap.initialize();
+        EngineBootstrap.INSTANCE.initialize();
     }
 }
