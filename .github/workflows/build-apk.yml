@@ -118,8 +118,8 @@ jobs:
           p = Path("app/src/main/AndroidManifest.xml")
           s = p.read_text()
           if 'xmlns:tools=' not in s:
-              s = re.sub(r'<manifest\\b', '<manifest xmlns:tools="http://schemas.android.com/tools"', s, count=1)
-          app = re.search(r'<application\\b[^>]*>', s)
+              s = re.sub(r'<manifest\b', '<manifest xmlns:tools="http://schemas.android.com/tools"', s, count=1)
+          app = re.search(r'<application\b[^>]*>', s)
           if not app:
               raise SystemExit("Manifest application element not found")
           tag = app.group(0)
